@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>STABLE DIRT - BLACKMOSESS</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html {
+            width: 100vw; height: 100vh; overflow: hidden;
+            background-color: #000; color: #fff;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; 
+            font-weight: 900; 
+            text-transform: uppercase;
+        }
+        
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            width: 100vw; height: 100vh;
+            gap: 2px; background: #111;
+            border: 2px solid #111;
+        }
+        
+        .hex-block {
+            background: #000;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2vw; letter-spacing: 1px;
+            color: #333;
+            transition: color 0.1s, background 0.1s;
+        }
+
+        #ui {
+            position: fixed; bottom: 50px; left: 50%; transform: translateX(-50%);
+            font-size: 18px; padding: 15px 40px; border: 2px solid #fff;
+            background: #000; color: #fff; cursor: pointer; z-index: 100;
+            letter-spacing: 4px; transition: background 0.2s, color 0.2s;
+        }
+
+        #ui:hover {
+            background: #fff; color: #000;
+        }
+        
+        #center-data {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 5vw; text-align: center; width: 100%;
+            z-index: 200; display: none; background: #000; padding: 20px 0;
+            letter-spacing: -2px;
+            mix-blend-mode: difference;
+        }
+
+        #slider {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-size: cover; background-position: center;
+            filter: grayscale(100%) contrast(1500%) brightness(1.1);
+            display: none; z-index: 50;
+            mix-blend-mode: exclusion;
+        }
+    </style>
+</head>
+<body>
+    <div id="grid"></div>
+    <div id="center-data"></div>
+    <div id="slider"></div>
+    <div id="ui">INITIATE_SYSTEM()</div>
+
+    <script>
+        // =====================================================================
+        // --- GLOBALNE PARAMETRY KONFIGURACYJNE ---
+        // =====================================================================
+        const CONFIG = {
+            audioFile: "Stable Dirt Spring Rebirth.mp3",
+            teaserDuration: 10,             // Czas trwania teasera w sekundach
+            totalImages: 36,                // Liczba plików graficznych
+            imagePrefix: "Stable_Dirt_app_",// Przedrostek nazwy pliku
+            imageExt: ".jpeg",              // Rozszerzenie pliku
+            gridColumns: 6,                 // Ilość kolumn siatki
+            gridRows: 8,                    // Ilość wierszy siatki
+            imageSwitchInterval: 300,       // Szybkość zmiany zdjęć w ms (defragmentacja)
+            hexUpdateInterval: 50,          // Szybkość migania hexów w ms
+            premiereDate: "28.08.2026"      // Data premiery wyświetlana na końcu
+        };
+        // =====================================================================
+
+        const audio = new Audio(CONFIG.audioFile);
+        audio.crossOrigin = "anonymous";
+        
+        const grid = document.getElementById('grid');
+        const ui = document.getElementById('ui');
+        const centerData = document.getElementById('center-data');
+        const slider = document.getElementById('slider');
+
+        grid.style.gridTemplateColumns = `repeat(${CONFIG.gridColumns}, 1fr)`;
+        grid.style.gridTemplateRows = `repeat(${CONFIG.gridRows}, 1fr)`;
+
+        const totalBlocks = CONFIG.gridColumns * CONFIG.gridRows;
+        const hexBlocks = [];
+        for(let i = 0; i < totalBlocks; i++) {
+            const b = document.createElement('div');
+            b.className = 'hex-block';
+            b.innerText = '0x' + Math.floor(Math.random()*16777215).toString(16).toUpperCase().padStart(6, '0');
+            grid.appendChild(b);
+            hexBlocks.push(b);
+        }
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        function runDefragmentation() {
+            return setInterval(() => {
+                const randomBlock = hexBlocks[Math.floor(Math.random() * hexBlocks.length)];
+                randomBlock.innerText = '0x' + Math.floor(Math.random()*16777215).toString(16).toUpperCase().padStart(6, '0');
+                
+                if(Math.random() > 0.8) {
+                    randomBlock.style.color = "#fff";
+                    setTimeout(() => randomBlock.style.color = "#333", 50);
+                }
+            }, CONFIG.hexUpdateInterval);
+        }
+
+        ui.addEventListener('click', async () => {
+            if(ui.innerText === "INITIATE_SYSTEM()") {
+                ui.style.display = "none";
+                
+                let maxStartTime = Math.max(0, audio.duration - CONFIG.teaserDuration);
+                if (isNaN(maxStartTime)) maxStartTime = 0; 
+                audio.currentTime = Math.random() * maxStartTime;
+                audio.volume = 1; 
+                audio.play();
+
+                const defragInterval = runDefragmentation();
+
+                await sleep(500);
+                centerData.style.display = "block";
+                
+                centerData.innerText = "BLACKMOSESS";
+                await sleep(1500);
+                
+                centerData.innerText = "STABLE DIRT";
+                await sleep(1500);
+                
+                centerData.innerText = "MATTER_DECAY_RATE: 100%";
+                await sleep(1000);
+                
+                centerData.innerText = "0xFFFFFF"; 
+                await sleep(200);
+                centerData.style.display = "none";
+
+                slider.style.display = "block";
+                const slideInterval = setInterval(() => {
+                    const randomImgNum = Math.floor(Math.random() * CONFIG.totalImages) + 1;
+                    slider.style.backgroundImage = `url('${CONFIG.imagePrefix}${randomImgNum}${CONFIG.imageExt}')`;
+                    
+                    const isGlitch = Math.random() > 0.7;
+                    const scale = isGlitch ? `scaleX(-1) scaleY(${1 + Math.random()*0.1})` : "scale(1)";
+                    const invert = isGlitch ? 'invert(100%)' : 'invert(0%)';
+                    
+                    slider.style.transform = scale;
+                    slider.style.filter = `grayscale(100%) contrast(1500%) brightness(1.1) ${invert}`;
+                }, CONFIG.imageSwitchInterval);
+
+                setTimeout(async () => {
+                    audio.pause();
+                    clearInterval(slideInterval);
+                    clearInterval(defragInterval);
+                    
+                    slider.style.display = "none";
+                    centerData.style.display = "block";
+                    
+                    // Sekwencja końcowa z datą premiery
+                    centerData.innerText = "SYSTEM.HALT()";
+                    await sleep(1500);
+                    
+                    centerData.innerText = `PREMIERE: ${CONFIG.premiereDate}`;
+                    
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 4000); 
+                }, CONFIG.teaserDuration * 1000);
+
+            }
+        });
+    </script>
+</body>
+</html>
