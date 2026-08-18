@@ -29,6 +29,9 @@
             font-size: 1.2vw; letter-spacing: 1px;
             color: #333;
             transition: color 0.1s, background 0.1s;
+            /* Surowe odcięcie, gdy tekst jest za długi */
+            overflow: hidden; 
+            white-space: nowrap;
         }
 
         #ui {
@@ -78,8 +81,19 @@
             gridColumns: 6,                 // Ilość kolumn siatki
             gridRows: 8,                    // Ilość wierszy siatki
             imageSwitchInterval: 300,       // Szybkość zmiany zdjęć w ms (defragmentacja)
-            hexUpdateInterval: 50,          // Szybkość migania hexów w ms
-            premiereDate: "28.08.2026"      // Data premiery wyświetlana na końcu
+            hexUpdateInterval: 50,          // Szybkość migania hexów podczas akcji
+            idleUpdateInterval: 120,        // Szybkość migania haseł przed kliknięciem
+            premiereDate: "28.08.2026",     // Data premiery wyświetlana na końcu
+            
+            // Frazy i hashtagi do ekranu powitalnego
+            flashPhrases: [
+                "STABLE DIRT", "Generative Visuals", "inspired by Dust,", "Decay & Matter",
+                "#Blackmosess", "#StableDirt", "#newalbum", "#teaser", "#GenerativeArt", 
+                "#CreativeCoding", "#Processing", "#CodeArt", "#GenerativeDesign", 
+                "#AlgorithmicArt", "#ComputationalArt", "#MotionDesign", "#Monochrome", 
+                "#AbstractVisuals", "#DigitalArt", "#Processing4", "#CreativeTechnology", 
+                "#ProceduralArt", "#Audiovisual"
+            ]
         };
         // =====================================================================
 
@@ -94,22 +108,52 @@
         grid.style.gridTemplateColumns = `repeat(${CONFIG.gridColumns}, 1fr)`;
         grid.style.gridTemplateRows = `repeat(${CONFIG.gridRows}, 1fr)`;
 
+        // Pomocnicza funkcja generująca HEX
+        function generateHex() {
+            return '0x' + Math.floor(Math.random()*16777215).toString(16).toUpperCase().padStart(6, '0');
+        }
+
         const totalBlocks = CONFIG.gridColumns * CONFIG.gridRows;
         const hexBlocks = [];
         for(let i = 0; i < totalBlocks; i++) {
             const b = document.createElement('div');
             b.className = 'hex-block';
-            b.innerText = '0x' + Math.floor(Math.random()*16777215).toString(16).toUpperCase().padStart(6, '0');
+            b.innerText = generateHex();
             grid.appendChild(b);
             hexBlocks.push(b);
         }
 
         const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+        // Animacja bezczynności (idle) przed wciśnięciem przycisku
+        let isSystemInitiated = false;
+        const idleInterval = setInterval(() => {
+            if (isSystemInitiated) return;
+            
+            const randomBlock = hexBlocks[Math.floor(Math.random() * hexBlocks.length)];
+            
+            // 20% szans na wylosowanie tekstu/hashtagu, 80% na czysty HEX
+            if (Math.random() > 0.8) {
+                randomBlock.innerText = CONFIG.flashPhrases[Math.floor(Math.random() * CONFIG.flashPhrases.length)];
+                randomBlock.style.color = "#777"; // Jaśniejszy szary dla tekstu, by lekko się wybijał
+            } else {
+                randomBlock.innerText = generateHex();
+                randomBlock.style.color = "#333";
+            }
+            
+            // Lekki glitch (błysk)
+            if(Math.random() > 0.9) {
+                randomBlock.style.color = "#fff";
+                setTimeout(() => { 
+                    if(!isSystemInitiated) randomBlock.style.color = "#333"; 
+                }, 50);
+            }
+        }, CONFIG.idleUpdateInterval);
+
         function runDefragmentation() {
             return setInterval(() => {
                 const randomBlock = hexBlocks[Math.floor(Math.random() * hexBlocks.length)];
-                randomBlock.innerText = '0x' + Math.floor(Math.random()*16777215).toString(16).toUpperCase().padStart(6, '0');
+                randomBlock.innerText = generateHex();
                 
                 if(Math.random() > 0.8) {
                     randomBlock.style.color = "#fff";
@@ -120,7 +164,15 @@
 
         ui.addEventListener('click', async () => {
             if(ui.innerText === "INITIATE_SYSTEM()") {
+                isSystemInitiated = true;
+                clearInterval(idleInterval);
                 ui.style.display = "none";
+                
+                // Czyszczenie gridu przed startem akcji
+                hexBlocks.forEach(b => {
+                    b.innerText = generateHex();
+                    b.style.color = "#333";
+                });
                 
                 let maxStartTime = Math.max(0, audio.duration - CONFIG.teaserDuration);
                 if (isNaN(maxStartTime)) maxStartTime = 0; 
@@ -167,7 +219,6 @@
                     slider.style.display = "none";
                     centerData.style.display = "block";
                     
-                    // Sekwencja końcowa z datą premiery
                     centerData.innerText = "SYSTEM.HALT()";
                     await sleep(1500);
                     
