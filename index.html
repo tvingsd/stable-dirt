@@ -26,10 +26,10 @@
         .hex-block {
             background: #000;
             display: flex; align-items: center; justify-content: center;
-            font-size: 1.2vw; letter-spacing: 1px;
+            font-size: clamp(10px, 1.5vw, 24px); 
+            letter-spacing: 1px;
             color: #333;
-            transition: color 0.1s, background 0.1s;
-            /* Surowe odcięcie, gdy tekst jest za długi */
+            /* Usunięto płynne przejścia, żeby uzyskać efekt twardego stroboskopu */
             overflow: hidden; 
             white-space: nowrap;
         }
@@ -74,24 +74,23 @@
         // =====================================================================
         const CONFIG = {
             audioFile: "Stable Dirt Spring Rebirth.mp3",
-            teaserDuration: 10,             // Czas trwania teasera w sekundach
-            totalImages: 36,                // Liczba plików graficznych
-            imagePrefix: "Stable_Dirt_app_",// Przedrostek nazwy pliku
-            imageExt: ".jpeg",              // Rozszerzenie pliku
-            gridColumns: 6,                 // Ilość kolumn siatki
-            gridRows: 8,                    // Ilość wierszy siatki
-            imageSwitchInterval: 300,       // Szybkość zmiany zdjęć w ms (defragmentacja)
-            hexUpdateInterval: 50,          // Szybkość migania hexów podczas akcji
-            idleUpdateInterval: 120,        // Szybkość migania haseł przed kliknięciem
-            premiereDate: "28.08.2026",     // Data premiery wyświetlana na końcu
+            teaserDuration: 10,             
+            totalImages: 36,                
+            imagePrefix: "Stable_Dirt_app_",
+            imageExt: ".jpeg",              
+            gridColumns: 4,                 // Zmienione na 4 dla większych bloków na mobile
+            gridRows: 8,                    
+            imageSwitchInterval: 300,       
+            hexUpdateInterval: 50,          
+            idleUpdateInterval: 100,        // Agresywne tempo stroboskopu przed startem
+            premiereDate: "28.08.2026",     
             
-            // Frazy i hashtagi do ekranu powitalnego
             flashPhrases: [
-                "STABLE DIRT", "Generative Visuals", "inspired by Dust,", "Decay & Matter",
+                "STABLE DIRT", "Generative Visuals", "Dust, Decay & Matter",
                 "#Blackmosess", "#StableDirt", "#newalbum", "#teaser", "#GenerativeArt", 
                 "#CreativeCoding", "#Processing", "#CodeArt", "#GenerativeDesign", 
                 "#AlgorithmicArt", "#ComputationalArt", "#MotionDesign", "#Monochrome", 
-                "#AbstractVisuals", "#DigitalArt", "#Processing4", "#CreativeTechnology", 
+                "#AbstractVisuals", "#DigitalArt", "#Processing4", "#CreativeTech", 
                 "#ProceduralArt", "#Audiovisual"
             ]
         };
@@ -108,7 +107,6 @@
         grid.style.gridTemplateColumns = `repeat(${CONFIG.gridColumns}, 1fr)`;
         grid.style.gridTemplateRows = `repeat(${CONFIG.gridRows}, 1fr)`;
 
-        // Pomocnicza funkcja generująca HEX
         function generateHex() {
             return '0x' + Math.floor(Math.random()*16777215).toString(16).toUpperCase().padStart(6, '0');
         }
@@ -119,34 +117,46 @@
             const b = document.createElement('div');
             b.className = 'hex-block';
             b.innerText = generateHex();
+            b.dataset.isFlash = "false"; // Śledzenie, czy blok aktualnie wyświetla hasło
             grid.appendChild(b);
             hexBlocks.push(b);
         }
 
         const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-        // Animacja bezczynności (idle) przed wciśnięciem przycisku
+        // AGRESYWNY STROBOSKOP Z HASŁAMI
         let isSystemInitiated = false;
         const idleInterval = setInterval(() => {
             if (isSystemInitiated) return;
             
-            const randomBlock = hexBlocks[Math.floor(Math.random() * hexBlocks.length)];
-            
-            // 20% szans na wylosowanie tekstu/hashtagu, 80% na czysty HEX
-            if (Math.random() > 0.8) {
+            // 1. Zgaś wszystkie bloki, które migały w poprzedniej klatce
+            hexBlocks.forEach(b => {
+                if (b.dataset.isFlash === "true") {
+                    b.innerText = generateHex();
+                    b.style.color = "#333";
+                    b.style.backgroundColor = "#000";
+                    b.dataset.isFlash = "false";
+                }
+            });
+
+            // 2. Uderz mocnym białym tekstem w 1 do 3 losowych bloków
+            const numFlashes = Math.floor(Math.random() * 3) + 1;
+            for(let i = 0; i < numFlashes; i++) {
+                const randomBlock = hexBlocks[Math.floor(Math.random() * hexBlocks.length)];
+                
                 randomBlock.innerText = CONFIG.flashPhrases[Math.floor(Math.random() * CONFIG.flashPhrases.length)];
-                randomBlock.style.color = "#777"; // Jaśniejszy szary dla tekstu, by lekko się wybijał
-            } else {
-                randomBlock.innerText = generateHex();
-                randomBlock.style.color = "#333";
-            }
-            
-            // Lekki glitch (błysk)
-            if(Math.random() > 0.9) {
-                randomBlock.style.color = "#fff";
-                setTimeout(() => { 
-                    if(!isSystemInitiated) randomBlock.style.color = "#333"; 
-                }, 50);
+                randomBlock.dataset.isFlash = "true";
+                
+                // MOCNY BIAŁY KONTRAST
+                randomBlock.style.color = "#FFF";
+                
+                // Noto Style: Szansa na negatyw (białe tło, czarny tekst) dla maksymalnego uderzenia
+                if (Math.random() > 0.6) {
+                    randomBlock.style.backgroundColor = "#FFF";
+                    randomBlock.style.color = "#000";
+                } else {
+                    randomBlock.style.backgroundColor = "#000";
+                }
             }
         }, CONFIG.idleUpdateInterval);
 
@@ -168,10 +178,11 @@
                 clearInterval(idleInterval);
                 ui.style.display = "none";
                 
-                // Czyszczenie gridu przed startem akcji
+                // Twardy reset siatki przed wejściem audio
                 hexBlocks.forEach(b => {
                     b.innerText = generateHex();
                     b.style.color = "#333";
+                    b.style.backgroundColor = "#000";
                 });
                 
                 let maxStartTime = Math.max(0, audio.duration - CONFIG.teaserDuration);
