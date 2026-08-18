@@ -9,6 +9,7 @@
         body, html {
             width: 100vw; height: 100vh; overflow: hidden;
             background-color: #000; color: #fff;
+            /* Czysta, szwajcarska typografia - fundament minimalizmu */
             font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; 
             font-weight: 900; 
             text-transform: uppercase;
@@ -16,22 +17,31 @@
         
         #grid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            grid-template-rows: repeat(8, 1fr);
             width: 100vw; height: 100vh;
             gap: 2px; background: #111;
             border: 2px solid #111;
+            position: relative;
         }
         
         .hex-block {
             background: #000;
             display: flex; align-items: center; justify-content: center;
-            font-size: clamp(10px, 1.5vw, 24px); 
+            font-size: clamp(10px, 1.2vw, 18px); 
             letter-spacing: 1px;
             color: #333;
-            /* Usunięto płynne przejścia, żeby uzyskać efekt twardego stroboskopu */
             overflow: hidden; 
             white-space: nowrap;
+        }
+
+        /* Nowa klasa dla gigantycznych, połączonych komórek */
+        .macro-block {
+            display: flex; align-items: center; justify-content: center;
+            font-size: clamp(24px, 4vw, 70px); /* GIGANTYCZNY TEKST */
+            letter-spacing: -2px;
+            overflow: hidden; 
+            white-space: nowrap;
+            z-index: 10;
+            /* Alva Noto - zero płynnych przejść, twarde cięcia */
         }
 
         #ui {
@@ -47,7 +57,7 @@
         
         #center-data {
             position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            font-size: 5vw; text-align: center; width: 100%;
+            font-size: 6vw; text-align: center; width: 100%;
             z-index: 200; display: none; background: #000; padding: 20px 0;
             letter-spacing: -2px;
             mix-blend-mode: difference;
@@ -78,20 +88,26 @@
             totalImages: 36,                
             imagePrefix: "Stable_Dirt_app_",
             imageExt: ".jpeg",              
-            gridColumns: 4,                 // Zmienione na 4 dla większych bloków na mobile
+            
+            // Architektura siatki
+            gridColumns: 4,                 
             gridRows: 8,                    
+            
+            // Logika "Macro Bloków" (łączenie komórek w oczekiwaniu)
+            maxMacroWidth: 4,               // Maksymalnie ile kolumn na raz połączy się w jeden blok
+            maxMacroHeight: 2,              // Maksymalnie ile rzędów połączy się w jeden blok
+            macroFlashInterval: 180,        // Szybkość migania i łączenia się bloków (w ms)
+            
+            // Logika działania po starcie
             imageSwitchInterval: 300,       
             hexUpdateInterval: 50,          
-            idleUpdateInterval: 100,        // Agresywne tempo stroboskopu przed startem
             premiereDate: "28.08.2026",     
             
+            // Słowa do wyświetlania w łączących się komórkach
             flashPhrases: [
-                "STABLE DIRT", "Generative Visuals", "Dust, Decay & Matter",
-                "#Blackmosess", "#StableDirt", "#newalbum", "#teaser", "#GenerativeArt", 
-                "#CreativeCoding", "#Processing", "#CodeArt", "#GenerativeDesign", 
-                "#AlgorithmicArt", "#ComputationalArt", "#MotionDesign", "#Monochrome", 
-                "#AbstractVisuals", "#DigitalArt", "#Processing4", "#CreativeTech", 
-                "#ProceduralArt", "#Audiovisual"
+                "STABLE DIRT", "GENERATIVE", "VISUALS", "DUST", "DECAY", "MATTER",
+                "#BLACKMOSESS", "#STABLEDIRT", "NEW ALBUM", "TEASER", "CODE ART", 
+                "PROCESSING", "MONOCHROME", "ALGORITHMIC", "AUDIOVISUAL", "SYSTEM"
             ]
         };
         // =====================================================================
@@ -111,60 +127,79 @@
             return '0x' + Math.floor(Math.random()*16777215).toString(16).toUpperCase().padStart(6, '0');
         }
 
-        const totalBlocks = CONFIG.gridColumns * CONFIG.gridRows;
+        // TWORZENIE BAZOWEJ SIATKI HEXÓW (każda ma przypisane twarde koordynaty)
         const hexBlocks = [];
-        for(let i = 0; i < totalBlocks; i++) {
-            const b = document.createElement('div');
-            b.className = 'hex-block';
-            b.innerText = generateHex();
-            b.dataset.isFlash = "false"; // Śledzenie, czy blok aktualnie wyświetla hasło
-            grid.appendChild(b);
-            hexBlocks.push(b);
+        for(let r = 1; r <= CONFIG.gridRows; r++) {
+            for(let c = 1; c <= CONFIG.gridColumns; c++) {
+                const b = document.createElement('div');
+                b.className = 'hex-block';
+                b.style.gridColumn = `${c} / span 1`;
+                b.style.gridRow = `${r} / span 1`;
+                b.innerText = generateHex();
+                grid.appendChild(b);
+                hexBlocks.push(b);
+            }
         }
 
         const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-        // AGRESYWNY STROBOSKOP Z HASŁAMI
+        // AGRESYWNA, GENERATYWNA DEFRAGMENTACJA - ŁĄCZENIE KOMÓREK
         let isSystemInitiated = false;
+        
         const idleInterval = setInterval(() => {
             if (isSystemInitiated) return;
             
-            // 1. Zgaś wszystkie bloki, które migały w poprzedniej klatce
-            hexBlocks.forEach(b => {
-                if (b.dataset.isFlash === "true") {
-                    b.innerText = generateHex();
-                    b.style.color = "#333";
-                    b.style.backgroundColor = "#000";
-                    b.dataset.isFlash = "false";
-                }
-            });
+            // 1. Zniszcz poprzednie połączone bloki
+            document.querySelectorAll('.macro-block').forEach(el => el.remove());
 
-            // 2. Uderz mocnym białym tekstem w 1 do 3 losowych bloków
-            const numFlashes = Math.floor(Math.random() * 3) + 1;
-            for(let i = 0; i < numFlashes; i++) {
-                const randomBlock = hexBlocks[Math.floor(Math.random() * hexBlocks.length)];
-                
-                randomBlock.innerText = CONFIG.flashPhrases[Math.floor(Math.random() * CONFIG.flashPhrases.length)];
-                randomBlock.dataset.isFlash = "true";
-                
-                // MOCNY BIAŁY KONTRAST
-                randomBlock.style.color = "#FFF";
-                
-                // Noto Style: Szansa na negatyw (białe tło, czarny tekst) dla maksymalnego uderzenia
-                if (Math.random() > 0.6) {
-                    randomBlock.style.backgroundColor = "#FFF";
-                    randomBlock.style.color = "#000";
-                } else {
-                    randomBlock.style.backgroundColor = "#000";
-                }
+            // 2. Szum w tle: miganie standardowych małych hexów
+            const randomHex = hexBlocks[Math.floor(Math.random() * hexBlocks.length)];
+            randomHex.innerText = generateHex();
+            if(Math.random() > 0.8) {
+                randomHex.style.color = "#fff";
+                setTimeout(() => { if(!isSystemInitiated) randomHex.style.color = "#333"; }, 50);
             }
-        }, CONFIG.idleUpdateInterval);
 
-        function runDefragmentation() {
+            // 3. Stwórz od 1 do 2 GIGANTYCZNYCH bloków tekstu, które nadpisują siatkę
+            const numFlashes = Math.floor(Math.random() * 2) + 1;
+            for(let i = 0; i < numFlashes; i++) {
+                // Oblicz losowy rozmiar połączenia
+                const spanW = Math.floor(Math.random() * CONFIG.maxMacroWidth) + 1;
+                const spanH = Math.floor(Math.random() * CONFIG.maxMacroHeight) + 1;
+                
+                // Znajdź losową pozycję, tak aby wielki blok nie wyszedł poza ekran
+                const startC = Math.floor(Math.random() * (CONFIG.gridColumns - spanW + 1)) + 1;
+                const startR = Math.floor(Math.random() * (CONFIG.gridRows - spanH + 1)) + 1;
+
+                const macroBlock = document.createElement('div');
+                macroBlock.className = 'macro-block';
+                
+                // Kluczowe: alokacja na siatce obejmująca kilka komórek i luki między nimi
+                macroBlock.style.gridColumn = `${startC} / span ${spanW}`;
+                macroBlock.style.gridRow = `${startR} / span ${spanH}`;
+                
+                macroBlock.innerText = CONFIG.flashPhrases[Math.floor(Math.random() * CONFIG.flashPhrases.length)];
+                
+                // Alva Noto Style: Ekstremalny czarno-biały kontrast
+                if (Math.random() > 0.5) {
+                    macroBlock.style.backgroundColor = "#FFF";
+                    macroBlock.style.color = "#000";
+                } else {
+                    macroBlock.style.backgroundColor = "#000";
+                    macroBlock.style.color = "#FFF";
+                    // Jeśli blok jest czarny, dajmy mu białą ramkę, by brutalnie odciąć się od tła
+                    macroBlock.style.border = "2px solid #FFF"; 
+                }
+
+                grid.appendChild(macroBlock);
+            }
+        }, CONFIG.macroFlashInterval);
+
+
+        function runBackgroundHexChaos() {
             return setInterval(() => {
                 const randomBlock = hexBlocks[Math.floor(Math.random() * hexBlocks.length)];
                 randomBlock.innerText = generateHex();
-                
                 if(Math.random() > 0.8) {
                     randomBlock.style.color = "#fff";
                     setTimeout(() => randomBlock.style.color = "#333", 50);
@@ -178,11 +213,11 @@
                 clearInterval(idleInterval);
                 ui.style.display = "none";
                 
-                // Twardy reset siatki przed wejściem audio
+                // Wyczyszczenie "Makro Bloków" i reset tła przed odpaleniem obrazu
+                document.querySelectorAll('.macro-block').forEach(el => el.remove());
                 hexBlocks.forEach(b => {
                     b.innerText = generateHex();
                     b.style.color = "#333";
-                    b.style.backgroundColor = "#000";
                 });
                 
                 let maxStartTime = Math.max(0, audio.duration - CONFIG.teaserDuration);
@@ -191,8 +226,9 @@
                 audio.volume = 1; 
                 audio.play();
 
-                const defragInterval = runDefragmentation();
+                const defragInterval = runBackgroundHexChaos();
 
+                // Sekwencja Startowa
                 await sleep(500);
                 centerData.style.display = "block";
                 
@@ -209,6 +245,7 @@
                 await sleep(200);
                 centerData.style.display = "none";
 
+                // Pokaz zdjęć
                 slider.style.display = "block";
                 const slideInterval = setInterval(() => {
                     const randomImgNum = Math.floor(Math.random() * CONFIG.totalImages) + 1;
@@ -222,6 +259,7 @@
                     slider.style.filter = `grayscale(100%) contrast(1500%) brightness(1.1) ${invert}`;
                 }, CONFIG.imageSwitchInterval);
 
+                // Zatrzymanie
                 setTimeout(async () => {
                     audio.pause();
                     clearInterval(slideInterval);
