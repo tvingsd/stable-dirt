@@ -9,7 +9,6 @@
         body, html {
             width: 100vw; height: 100vh; overflow: hidden;
             background-color: #000; color: #fff;
-            /* Czysta, szwajcarska typografia - fundament minimalizmu */
             font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; 
             font-weight: 900; 
             text-transform: uppercase;
@@ -33,15 +32,13 @@
             white-space: nowrap;
         }
 
-        /* Nowa klasa dla gigantycznych, połączonych komórek */
         .macro-block {
             display: flex; align-items: center; justify-content: center;
-            font-size: clamp(24px, 4vw, 70px); /* GIGANTYCZNY TEKST */
+            font-size: clamp(24px, 4vw, 70px); 
             letter-spacing: -2px;
             overflow: hidden; 
             white-space: nowrap;
             z-index: 10;
-            /* Alva Noto - zero płynnych przejść, twarde cięcia */
         }
 
         #ui {
@@ -76,7 +73,7 @@
     <div id="grid"></div>
     <div id="center-data"></div>
     <div id="slider"></div>
-    <div id="ui">INITIATE_SYSTEM()</div>
+    <div id="ui">CLICK_HERE</div>
 
     <script>
         // =====================================================================
@@ -89,25 +86,20 @@
             imagePrefix: "Stable_Dirt_app_",
             imageExt: ".jpeg",              
             
-            // Architektura siatki
             gridColumns: 4,                 
             gridRows: 8,                    
             
-            // Logika "Macro Bloków" (łączenie komórek w oczekiwaniu)
-            maxMacroWidth: 4,               // Maksymalnie ile kolumn na raz połączy się w jeden blok
-            maxMacroHeight: 2,              // Maksymalnie ile rzędów połączy się w jeden blok
-            macroFlashInterval: 180,        // Szybkość migania i łączenia się bloków (w ms)
+            maxMacroWidth: 4,               
+            maxMacroHeight: 2,              
+            macroFlashInterval: 180,        
             
-            // Logika działania po starcie
             imageSwitchInterval: 300,       
             hexUpdateInterval: 50,          
-            premiereDate: "28.08.2026",     
+            premiereDate: "07-09-2026",     
             
-            // Słowa do wyświetlania w łączących się komórkach
             flashPhrases: [
-                "STABLE DIRT", "GENERATIVE", "VISUALS", "DUST", "DECAY", "MATTER",
-                "#BLACKMOSESS", "#STABLEDIRT", "NEW ALBUM", "TEASER", "CODE ART", 
-                "PROCESSING", "MONOCHROME", "ALGORITHMIC", "AUDIOVISUAL", "SYSTEM"
+                "BLACKMOSESS", "PREMIERE", "NEW TRACK", "NEW VIDEOCLIP",
+                "UPCOMING EP", "AGE OF DUST AND RUST", "PERMAFROST", "MELTWATER"
             ]
         };
         // =====================================================================
@@ -127,7 +119,6 @@
             return '0x' + Math.floor(Math.random()*16777215).toString(16).toUpperCase().padStart(6, '0');
         }
 
-        // TWORZENIE BAZOWEJ SIATKI HEXÓW (każda ma przypisane twarde koordynaty)
         const hexBlocks = [];
         for(let r = 1; r <= CONFIG.gridRows; r++) {
             for(let c = 1; c <= CONFIG.gridColumns; c++) {
@@ -143,16 +134,13 @@
 
         const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-        // AGRESYWNA, GENERATYWNA DEFRAGMENTACJA - ŁĄCZENIE KOMÓREK
         let isSystemInitiated = false;
         
         const idleInterval = setInterval(() => {
             if (isSystemInitiated) return;
             
-            // 1. Zniszcz poprzednie połączone bloki
             document.querySelectorAll('.macro-block').forEach(el => el.remove());
 
-            // 2. Szum w tle: miganie standardowych małych hexów
             const randomHex = hexBlocks[Math.floor(Math.random() * hexBlocks.length)];
             randomHex.innerText = generateHex();
             if(Math.random() > 0.8) {
@@ -160,34 +148,28 @@
                 setTimeout(() => { if(!isSystemInitiated) randomHex.style.color = "#333"; }, 50);
             }
 
-            // 3. Stwórz od 1 do 2 GIGANTYCZNYCH bloków tekstu, które nadpisują siatkę
             const numFlashes = Math.floor(Math.random() * 2) + 1;
             for(let i = 0; i < numFlashes; i++) {
-                // Oblicz losowy rozmiar połączenia
                 const spanW = Math.floor(Math.random() * CONFIG.maxMacroWidth) + 1;
                 const spanH = Math.floor(Math.random() * CONFIG.maxMacroHeight) + 1;
                 
-                // Znajdź losową pozycję, tak aby wielki blok nie wyszedł poza ekran
                 const startC = Math.floor(Math.random() * (CONFIG.gridColumns - spanW + 1)) + 1;
                 const startR = Math.floor(Math.random() * (CONFIG.gridRows - spanH + 1)) + 1;
 
                 const macroBlock = document.createElement('div');
                 macroBlock.className = 'macro-block';
                 
-                // Kluczowe: alokacja na siatce obejmująca kilka komórek i luki między nimi
                 macroBlock.style.gridColumn = `${startC} / span ${spanW}`;
                 macroBlock.style.gridRow = `${startR} / span ${spanH}`;
                 
                 macroBlock.innerText = CONFIG.flashPhrases[Math.floor(Math.random() * CONFIG.flashPhrases.length)];
                 
-                // Alva Noto Style: Ekstremalny czarno-biały kontrast
                 if (Math.random() > 0.5) {
                     macroBlock.style.backgroundColor = "#FFF";
                     macroBlock.style.color = "#000";
                 } else {
                     macroBlock.style.backgroundColor = "#000";
                     macroBlock.style.color = "#FFF";
-                    // Jeśli blok jest czarny, dajmy mu białą ramkę, by brutalnie odciąć się od tła
                     macroBlock.style.border = "2px solid #FFF"; 
                 }
 
@@ -196,10 +178,12 @@
         }, CONFIG.macroFlashInterval);
 
 
-        function runBackgroundHexChaos() {
+        function runBackgroundActiveChaos() {
+            const activePhrases = ["07-09-2026", "STABLE DIRT"];
             return setInterval(() => {
                 const randomBlock = hexBlocks[Math.floor(Math.random() * hexBlocks.length)];
-                randomBlock.innerText = generateHex();
+                randomBlock.innerText = activePhrases[Math.floor(Math.random() * activePhrases.length)];
+                
                 if(Math.random() > 0.8) {
                     randomBlock.style.color = "#fff";
                     setTimeout(() => randomBlock.style.color = "#333", 50);
@@ -208,15 +192,16 @@
         }
 
         ui.addEventListener('click', async () => {
-            if(ui.innerText === "INITIATE_SYSTEM()") {
+            if(ui.innerText === "CLICK_HERE") {
                 isSystemInitiated = true;
                 clearInterval(idleInterval);
                 ui.style.display = "none";
                 
-                // Wyczyszczenie "Makro Bloków" i reset tła przed odpaleniem obrazu
                 document.querySelectorAll('.macro-block').forEach(el => el.remove());
+                
+                const activePhrases = ["07-09-2026", "STABLE DIRT"];
                 hexBlocks.forEach(b => {
-                    b.innerText = generateHex();
+                    b.innerText = activePhrases[Math.floor(Math.random() * activePhrases.length)];
                     b.style.color = "#333";
                 });
                 
@@ -226,9 +211,8 @@
                 audio.volume = 1; 
                 audio.play();
 
-                const defragInterval = runBackgroundHexChaos();
+                const defragInterval = runBackgroundActiveChaos();
 
-                // Sekwencja Startowa
                 await sleep(500);
                 centerData.style.display = "block";
                 
@@ -238,14 +222,13 @@
                 centerData.innerText = "STABLE DIRT";
                 await sleep(1500);
                 
-                centerData.innerText = "MATTER_DECAY_RATE: 100%";
-                await sleep(1000);
+                centerData.innerText = "PREMIERE 07-09-2026";
+                await sleep(1500);
                 
-                centerData.innerText = "0xFFFFFF"; 
-                await sleep(200);
+                centerData.innerText = "YOU TUBE"; 
+                await sleep(1500);
                 centerData.style.display = "none";
 
-                // Pokaz zdjęć
                 slider.style.display = "block";
                 const slideInterval = setInterval(() => {
                     const randomImgNum = Math.floor(Math.random() * CONFIG.totalImages) + 1;
@@ -259,7 +242,6 @@
                     slider.style.filter = `grayscale(100%) contrast(1500%) brightness(1.1) ${invert}`;
                 }, CONFIG.imageSwitchInterval);
 
-                // Zatrzymanie
                 setTimeout(async () => {
                     audio.pause();
                     clearInterval(slideInterval);
